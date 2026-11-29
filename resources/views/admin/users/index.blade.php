@@ -5,10 +5,47 @@
 
 @section('content')
 
-    @if (session('temp_password'))
-        <div class="alert alert-success">
-            {{ session('temp_password') }}
+    @if ($compte = session('compte_cree'))
+        <div class="card border-success mb-3">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3 text-success">
+                    <i class="ti ti-circle-check fs-3"></i>
+                    <h3 class="h5 mb-0 text-success">Compte créé pour {{ $compte['name'] }}</h3>
+                </div>
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small text-secondary mb-1">Email de connexion</label>
+                        <div class="form-control bg-light">{{ $compte['email'] }}</div>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small text-secondary mb-1">Mot de passe temporaire</label>
+                        <div class="input-group">
+                            <input id="mdpTemporaire" type="text" readonly
+                                   class="form-control bg-light fw-bold fs-5 font-monospace" value="{{ $compte['password'] }}">
+                            <button type="button" id="copierMdp" class="btn btn-primary">
+                                <i class="ti ti-copy"></i> <span>Copier</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="small text-secondary mt-3 mb-0">
+                    <i class="ti ti-alert-triangle text-warning"></i>
+                    Notez-le maintenant et transmettez-le à l'utilisateur : <strong>il ne sera plus jamais affiché</strong>.
+                    L'utilisateur devra le changer à sa première connexion.
+                </p>
+            </div>
         </div>
+
+        <script>
+            document.getElementById('copierMdp').addEventListener('click', function () {
+                const champ = document.getElementById('mdpTemporaire');
+                champ.select();
+                (navigator.clipboard ? navigator.clipboard.writeText(champ.value) : Promise.resolve(document.execCommand('copy')))
+                    .then(() => { this.querySelector('span').textContent = 'Copié !'; });
+            });
+        </script>
     @endif
 
     <div class="card">

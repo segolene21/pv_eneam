@@ -1,0 +1,80 @@
+/*
+ * Thème ENEAM e-Archives : remplace l'orange du template inapp
+ * par le bleu marine de la page d'accueil et de la connexion.
+ * Chargé après main.css dans layouts/inapp.blade.php.
+ */
+
+:root,
+[data-bs-theme=light] {
+    --eneam-marine: #0B1E3B;
+    --eneam-marine-hover: #132E57;
+    --eneam-or: #D97706;
+    --eneam-creme: #FAF9F5;
+
+    --bs-primary: #0B1E3B;
+    --bs-primary-rgb: 11, 30, 59;
+    --bs-primary-bg-subtle: #E3E9F2;
+    --bs-primary-border-subtle: #B4C2D6;
+    --bs-primary-text-emphasis: #0B1E3B;
+
+    --bs-link-hover-color: #0B1E3B;
+    --bs-link-hover-color-rgb: 11, 30, 59;
+    --bs-focus-ring-color: rgba(11, 30, 59, .2);
+
+    --bs-body-font-family: 'Plus Jakarta Sans', sans-serif;
+    --bs-body-bg: #FAF9F5;
+}
+
+body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--eneam-creme); }
+
+/* Titres de page et logo : même police que l'accueil */
+.font-library,
+.content h1.fs-3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; color: var(--eneam-marine); }
+
+/* Boutons */
+.btn-primary {
+    --bs-btn-bg: #0B1E3B;
+    --bs-btn-border-color: #0B1E3B;
+    --bs-btn-hover-bg: #132E57;
+    --bs-btn-hover-border-color: #132E57;
+    --bs-btn-focus-shadow-rgb: 11, 30, 59;
+    --bs-btn-active-bg: #132E57;
+    --bs-btn-active-border-color: #132E57;
+    --bs-btn-disabled-bg: #0B1E3B;
+    --bs-btn-disabled-border-color: #0B1E3B;
+}
+.btn-outline-primary {
+    --bs-btn-color: #0B1E3B;
+    --bs-btn-border-color: #0B1E3B;
+    --bs-btn-hover-bg: #0B1E3B;
+    --bs-btn-hover-border-color: #0B1E3B;
+    --bs-btn-focus-shadow-rgb: 11, 30, 59;
+    --bs-btn-active-bg: #0B1E3B;
+    --bs-btn-active-border-color: #0B1E3B;
+    --bs-btn-disabled-color: #0B1E3B;
+    --bs-btn-disabled-border-color: #0B1E3B;
+}
+
+/* Menus, listes, pagination, barres de progression */
+.dropdown-menu { --bs-dropdown-link-active-bg: #0B1E3B; }
+.nav-pills { --bs-nav-pills-link-active-bg: #0B1E3B; }
+.pagination { --bs-pagination-active-bg: #0B1E3B; --bs-pagination-active-border-color: #0B1E3B; }
+.progress, .progress-stacked { --bs-progress-bar-bg: #0B1E3B; }
+.list-group { --bs-list-group-active-bg: #0B1E3B; --bs-list-group-active-border-color: #0B1E3B; }
+
+/* Menu latéral */
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active { color: var(--eneam-marine); background-color: rgba(11, 30, 59, .08); }
+.sidebar .nav-link.active { font-weight: 600; box-shadow: inset 3px 0 0 var(--eneam-or); }
+
+/* Champs de formulaire */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus { border-color: #8FA3C0; box-shadow: 0 0 0 .25rem rgba(11, 30, 59, .15); }
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate { background-color: #0B1E3B; border-color: #0B1E3B; }
+
+/* Divers */
+.avatar-primary .avatar-initials { background-color: #0B1E3B; }
+.table-primary { --bs-table-bg: #E3E9F2; --bs-table-border-color: #B4C2D6; }
+.text-or { color: var(--eneam-or) !important; }

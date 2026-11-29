@@ -7,6 +7,12 @@
 
     <script type="module" crossorigin src="{{ asset('inapp/assets/js/main.js') }}"></script>
     <link rel="stylesheet" crossorigin href="{{ asset('inapp/assets/css/main.css') }}">
+
+    {{-- Thème ENEAM e-Archives : mêmes couleurs et polices que l'accueil et la connexion --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('inapp/assets/css/eneam.css') }}">
 </head>
 
 <body>
@@ -72,8 +78,9 @@
     <aside id="sidebar" class="sidebar">
         <div class="logo-area">
             <a href="{{ route('dashboard') }}" class="d-inline-flex align-items-center">
-                <i class="ti ti-files fs-3 text-primary"></i>
-                <span class="logo-text ms-2 fw-bold">Archive des PV</span>
+                <img src="{{ asset('images/logo-eneam.jpg') }}" alt="Logo ENEAM"
+                     class="rounded-circle border" style="width: 36px; height: 36px; object-fit: cover;">
+                <span class="logo-text ms-2 font-library fs-5">ENEAM <em class="text-or">e-Archives</em></span>
             </a>
         </div>
 

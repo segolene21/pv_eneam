@@ -15,7 +15,7 @@
         background: #fafafa;
         transition: border-color .2s ease, background .2s ease;
     }
-    #zone:hover { border-color: #E66239; background: rgba(230, 98, 57, .06) !important; }
+    #zone:hover { border-color: #0B1E3B; background: rgba(11, 30, 59, .05) !important; }
 </style>
 
 <div class="card mb-3">

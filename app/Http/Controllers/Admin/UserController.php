@@ -43,7 +43,11 @@ class UserController extends Controller
             'must_change_password' => true,
         ]);
 
-        return redirect()->route('admin.users.index')
-            ->with('temp_password', "Compte créé pour {$request->name} ! Mot de passe temporaire (affiché une seule fois) : {$tempPassword}");
+        // Le mot de passe temporaire n'est affiché qu'une seule fois (il n'est stocké que haché)
+        return redirect()->route('admin.users.index')->with('compte_cree', [
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => $tempPassword,
+        ]);
     }
 }

@@ -36,7 +36,7 @@
     </style>
 
     {{-- Bandeau d'accueil --}}
-    <div class="card border-0 mb-3" style="background: linear-gradient(135deg, #302C4D 0%, #657E92 100%);">
+    <div class="card border-0 mb-3" style="background: linear-gradient(135deg, #0B1E3B 0%, #132E57 60%, #1F4A80 100%);">
         <div class="card-body p-4 p-lg-5 text-white d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <p class="mb-1 opacity-75">{{ now()->locale('fr')->translatedFormat('l d F Y') }}</p>
@@ -304,7 +304,7 @@
 
     <script src="{{ asset('inapp/vendor/chart.umd.js') }}"></script>
     <script>
-        const couleurs = ['#E66239', '#302C4D', '#657E92', '#A3B2BE', '#198754'];
+        const couleurs = ['#0B1E3B', '#D97706', '#3B6FB0', '#8FA3C0', '#F2C46D'];
         const options = {
             maintainAspectRatio: false,
             plugins: { legend: { position: 'bottom' } }
