@@ -1,12 +1,12 @@
 @extends('layouts.inapp')
 
-@section('title', 'Détail du procès-verbal')
-@section('subtitle', $pv->filiere->nom . ' - ' . $pv->niveau . ' - ' . $pv->semestre)
+@section('title', 'Procès-verbal ' . $pv->annee)
+@section('subtitle', $pv->filiere->nom)
 
 @section('content')
 
     <div class="mb-3">
-        <a href="{{ route('pvs.index') }}" class="btn btn-sm btn-outline-secondary">
+        <a href="{{ route('pvs.parcourir') }}" class="btn btn-sm btn-outline-secondary">
             <i class="ti ti-arrow-left"></i> Retour à la liste
         </a>
     </div>
@@ -25,20 +25,12 @@
                         <span>{{ $pv->filiere->nom }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-secondary">Année</span>
+                        <span>{{ $pv->annee }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
                         <span class="text-secondary">Niveau</span>
                         <span>{{ $pv->niveau }}</span>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span class="text-secondary">Semestre</span>
-                        <span>{{ $pv->semestre }}</span>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span class="text-secondary">Session</span>
-                        @if ($pv->session === 'rattrapage')
-                            <span class="badge bg-warning-subtle text-warning">Rattrapage</span>
-                        @else
-                            <span class="badge bg-primary-subtle text-primary">Normale</span>
-                        @endif
                     </li>
                     <li class="list-group-item d-flex justify-content-between">
                         <span class="text-secondary">Déposé le</span>

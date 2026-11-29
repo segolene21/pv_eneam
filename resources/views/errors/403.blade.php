@@ -17,9 +17,9 @@
                 <a href="{{ url()->previous() }}" class="btn btn-outline-secondary">
                     <i class="ti ti-arrow-left"></i> Retour
                 </a>
-                <a href="{{ route('dashboard') }}" class="btn btn-primary">
-                    <i class="ti ti-home"></i> Tableau de bord
-                </a>
+                <a href="{{ route('pvs.parcourir') }}" class="btn btn-primary">
+    <i class="ti ti-file-text"></i> Liste des PV
+</a>
             </div>
         </div>
     </div>
