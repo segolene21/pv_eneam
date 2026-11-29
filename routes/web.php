@@ -9,7 +9,9 @@ use App\Http\Controllers\PvFichierController;
 use Illuminate\Support\Facades\Route;
 
 // Accueil : directement la page de connexion
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
 
 // Tableau de bord (données réelles de la base)
 Route::get('/dashboard', [DashboardController::class, 'index'])
