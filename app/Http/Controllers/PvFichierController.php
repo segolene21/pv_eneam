@@ -20,6 +20,7 @@ class PvFichierController extends Controller
     public function apercu(Pv $pv)
     {
         $this->verifier($pv);
+        $pv->increment('nb_consultations');
 
         return Storage::response($pv->fichier_path, $pv->nom_original);
     }
@@ -27,6 +28,7 @@ class PvFichierController extends Controller
     public function telecharger(Pv $pv)
     {
         $this->verifier($pv);
+        $pv->increment('nb_telechargements');
 
         return Storage::download($pv->fichier_path, $pv->nom_original);
     }

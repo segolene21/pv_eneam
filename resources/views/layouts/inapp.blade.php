@@ -4,13 +4,20 @@
     <meta charset="UTF-8">
     <title>@yield('title', 'Archive des PV') - ENEAM</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('inapp/assets/images/favicon-32x32.png') }}">
 
     <script type="module" crossorigin src="{{ asset('inapp/assets/js/main.js') }}"></script>
     <link rel="stylesheet" crossorigin href="{{ asset('inapp/assets/css/main.css') }}">
 </head>
 
 <body>
+    @php
+        $role = auth()->user()->role;
+        $initiales = collect(explode(' ', auth()->user()->name))
+            ->take(2)
+            ->map(fn ($m) => mb_strtoupper(mb_substr($m, 0, 1)))
+            ->implode('');
+    @endphp
+
     <div id="overlay" class="overlay"></div>
 
     {{-- BARRE DU HAUT --}}
@@ -26,21 +33,23 @@
             <ul class="list-unstyled d-flex align-items-center mb-0 gap-1">
                 <li class="ms-3 dropdown">
                     <a href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <img src="{{ asset('inapp/assets/images/avatar-1.jpg') }}" alt=""
-                             class="avatar avatar-sm rounded-circle" />
+                        <span class="avatar avatar-sm rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold">
+                            {{ $initiales }}
+                        </span>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end p-0" style="min-width: 220px;">
                         <div class="d-flex gap-3 align-items-center border-bottom px-3 py-3">
-                            <img src="{{ asset('inapp/assets/images/avatar-1.jpg') }}" alt=""
-                                 class="avatar avatar-md rounded-circle" />
+                            <span class="avatar avatar-md rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold">
+                                {{ $initiales }}
+                            </span>
                             <div>
                                 <h4 class="mb-0 small">{{ auth()->user()->name }}</h4>
                                 <p class="mb-0 small text-secondary">
-                                   {{ match (auth()->user()->role) {
-    'admin'            => 'Agent de scolarité',
-    'chef_departement' => 'Chef de département',
-    default            => 'Enseignant',
-} }}
+                                    {{ match ($role) {
+                                        'admin'            => 'Agent de scolarité',
+                                        'chef_departement' => 'Chef de département',
+                                        default            => 'Enseignant',
+                                    } }}
                                 </p>
                             </div>
                         </div>
@@ -71,64 +80,42 @@
         <ul class="nav flex-column">
             <li class="px-4 py-2"><small class="nav-text">Principal</small></li>
 
-            <li>
-                <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                   href="{{ route('dashboard') }}">
-                    <i class="ti ti-home"></i><span class="nav-text">Tableau de bord</span>
-                </a>
-            </li>
-@if (auth()->user()->role === 'admin')
-    <li class="nav-item">
-        <a class="nav-link px-4 py-2 {{ request()->routeIs('depot.*') ? 'active' : '' }}"
-           href="{{ route('depot.create') }}">
-            <span class="nav-text">Déposer des PV</span>
-        </a>
-    </li>
-@endif
-            @if (Route::has('pvs.index'))
+            @if ($role !== 'enseignant')
                 <li>
-                    <a class="nav-link {{ request()->routeIs('pvs.index', 'pvs.show') ? 'active' : '' }}"
-                       href="{{ route('pvs.index') }}">
-                        <i class="ti ti-file-text"></i><span class="nav-text">Procès-verbaux</span>
+                    <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                       href="{{ route('dashboard') }}">
+                        <i class="ti ti-home"></i><span class="nav-text">Tableau de bord</span>
                     </a>
                 </li>
             @endif
-@if (Route::has('pvs.parcourir'))
-    <li>
-        <a class="nav-link {{ request()->routeIs('pvs.parcourir') ? 'active' : '' }}"
-           href="{{ route('pvs.parcourir') }}">
-            <i class="ti ti-building"></i><span class="nav-text">Par filière</span>
-        </a>
-    </li>
-@endif
-            @if (auth()->user()->role === 'admin')
+
+            <li>
+                <a class="nav-link {{ request()->routeIs('archive.*', 'depot.corbeille') ? 'active' : '' }}"
+                   href="{{ route('archive.index') }}">
+                    <i class="ti ti-file-text"></i><span class="nav-text">Procès-verbaux</span>
+                </a>
+            </li>
+
+            @if ($role === 'admin')
+                <li>
+                    <a class="nav-link {{ request()->routeIs('depot.create') ? 'active' : '' }}"
+                       href="{{ route('depot.create') }}">
+                        <i class="ti ti-upload"></i><span class="nav-text">Ajouter un PV</span>
+                    </a>
+                </li>
+            @endif
+
+            @if ($role === 'admin')
                 <li class="px-4 pt-4 pb-2"><small class="nav-text">Administration</small></li>
 
-                @if (Route::has('pvs.create'))
-                    <li>
-                        <a class="nav-link {{ request()->routeIs('pvs.create') ? 'active' : '' }}"
-                           href="{{ route('pvs.create') }}">
-                            <i class="ti ti-plus"></i><span class="nav-text">Ajouter un PV</span>
-                        </a>
-                    </li>
-                @endif
-
-                @if (Route::has('filieres.index'))
-                    <li>
-                        <a class="nav-link {{ request()->routeIs('filieres.*') ? 'active' : '' }}"
-                           href="{{ route('filieres.index') }}">
-                            <i class="ti ti-building"></i><span class="nav-text">Filières</span>
-                        </a>
-                    </li>
-                @endif
                 @if (Route::has('admin.users.index'))
-    <li>
-        <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
-           href="{{ route('admin.users.index') }}">
-            <i class="ti ti-users"></i><span class="nav-text">Utilisateurs</span>
-        </a>
-    </li>
-@endif
+                    <li>
+                        <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
+                           href="{{ route('admin.users.index') }}">
+                            <i class="ti ti-users"></i><span class="nav-text">Utilisateurs</span>
+                        </a>
+                    </li>
+                @endif
             @endif
         </ul>
     </aside>

@@ -1,28 +1,69 @@
 @extends('layouts.inapp')
 
-@section('content')
-<h4 class="mb-3">Déposer des PV</h4>
+@section('title', 'Ajouter des PV')
+@section('subtitle', 'Glissez un ou plusieurs PV, vérifiez l\'année et la filière, puis archivez')
 
-<div id="zone" class="rounded p-5 text-center mb-3" style="border:2px dashed #bbb; cursor:pointer">
-    <p class="mb-1">Glissez vos PV ici (PDF ou images)</p>
-    <small class="text-muted">ou cliquez pour les choisir</small>
-    <input type="file" id="choix" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
+@section('content')
+
+<style>
+    #zone {
+        border: 2px dashed #c9cdd3;
+        border-radius: .75rem;
+        padding: 3.5rem 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        background: #fafafa;
+        transition: border-color .2s ease, background .2s ease;
+    }
+    #zone:hover { border-color: #E66239; background: rgba(230, 98, 57, .06) !important; }
+</style>
+
+<div class="card mb-3">
+    <div class="card-header bg-white px-4 py-3 d-flex align-items-center gap-2">
+        <i class="ti ti-cloud-upload text-primary fs-4"></i>
+        <h3 class="h5 mb-0">Fichiers</h3>
+    </div>
+    <div class="card-body">
+        <div id="zone">
+            <i class="ti ti-cloud-upload text-primary" style="font-size: 3.5rem;"></i>
+            <h4 class="h5 mt-2 mb-1">Glissez vos PV ici</h4>
+            <p class="text-secondary mb-2">ou cliquez pour les choisir</p>
+            <small class="text-secondary">PDF, JPG ou PNG - 10 Mo maximum par fichier</small>
+            <input type="file" id="choix" multiple accept=".pdf,.jpg,.jpeg,.png" hidden>
+        </div>
+        <p class="text-secondary small mt-3 mb-0">
+            <i class="ti ti-info-circle"></i>
+            Un seul PV par filière et par année. L'année et la filière sont détectées dans le nom du fichier quand c'est possible (ex. <code>PV_IG_2024-2025.pdf</code>).
+        </p>
+    </div>
 </div>
 
-<table class="table align-middle" id="liste" hidden>
-    <thead>
-        <tr><th>Fichier</th><th>Année</th><th>Filière</th><th>Statut</th><th></th></tr>
-    </thead>
-    <tbody></tbody>
-</table>
-
-<button id="archiver" class="btn btn-primary" hidden>Archiver tout</button>
+<div class="card mb-3" id="liste" hidden>
+    <div class="card-header bg-white px-4 py-3 d-flex align-items-center gap-2">
+        <i class="ti ti-list-check text-primary fs-4"></i>
+        <h3 class="h5 mb-0">PV à archiver</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th class="ps-4">Fichier</th><th>Année</th><th>Filière</th><th>Statut</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white px-4 py-3 d-flex justify-content-end">
+        <button id="archiver" class="btn btn-primary" hidden>
+            <i class="ti ti-archive"></i> Archiver tout
+        </button>
+    </div>
+</div>
 
 <script>
 const filieres = @json($filieres->pluck('nom', 'code'));
 const annees = @json($annees);
 const url = "{{ route('depot.store') }}";
 const token = "{{ csrf_token() }}";
+const listePvs = "{{ route('archive.index') }}";
 
 const zone = document.getElementById('zone');
 const choix = document.getElementById('choix');
@@ -54,7 +95,7 @@ function ajouter(fichiers) {
         const d = detecter(f.name);
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td class="nom"></td>
+            <td class="nom ps-4 fw-semibold text-break"></td>
             <td><select class="form-select form-select-sm annee">
                 <option value="">—</option>
                 ${annees.map(a => `<option ${a === d.annee ? 'selected' : ''}>${a}</option>`).join('')}
@@ -63,7 +104,7 @@ function ajouter(fichiers) {
                 <option value="">—</option>
                 ${Object.entries(filieres).map(([c, n]) => `<option value="${c}" ${c === d.code ? 'selected' : ''}>${n}</option>`).join('')}
             </select></td>
-            <td class="statut">${d.annee && d.code ? 'Prêt' : 'À compléter'}</td>
+            <td class="statut small">${d.annee && d.code ? 'Prêt' : 'À compléter'}</td>
             <td><button type="button" class="btn btn-sm btn-outline-secondary retirer">✕</button></td>`;
         tr.querySelector('.nom').textContent = f.name;
         corps.appendChild(tr);
@@ -106,6 +147,11 @@ bouton.addEventListener('click', async () => {
         }
     }
     bouton.disabled = false;
+
+    // Tout est archivé : on va à la liste des PV
+    if (lignes.length && lignes.every(l => l.fait)) {
+        window.location.href = listePvs;
+    }
 });
 </script>
 @endsection
