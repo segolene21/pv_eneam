@@ -13,24 +13,40 @@ $fauxFilieres = function () {
     ]);
 };
 $fauxPvs = function () use ($fauxFilieres) {
-    $f = $fauxFilieres();
-    $ig = $f[0];
-    $plan = $f[1];
+    $pvs = collect();
+    $id = 1;
 
-    // Un PV par filière et par année, avec le nombre de consultations et de téléchargements
-    $pvs = collect([
-        (object) ['id' => 1, 'filiere' => $ig,   'annee' => '2023-2024', 'niveau' => 'L3', 'vues' => 45,  'telechargements' => 12, 'created_at' => now()->subDays(300)],
-        (object) ['id' => 2, 'filiere' => $ig,   'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 120, 'telechargements' => 38, 'created_at' => now()->subDays(10)],
-        (object) ['id' => 3, 'filiere' => $plan, 'annee' => '2022-2023', 'niveau' => 'L3', 'vues' => 18,  'telechargements' => 5,  'created_at' => now()->subDays(600)],
-        (object) ['id' => 4, 'filiere' => $plan, 'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 87,  'telechargements' => 41, 'created_at' => now()->subDays(5)],
-    ]);
+    // PV qui n'ont pas été déposés (pour tester le suivi des manquants)
+    $nonDeposes = ['IG-L1-2022-2023', 'IG-L2-2022-2023', 'IG-L3-2022-2023', 'PLAN-L2-2023-2024', 'PLAN-L3-2022-2023'];
+
+    foreach ($fauxFilieres() as $filiere) {
+        foreach (['2022-2023', '2023-2024', '2024-2025'] as $i => $annee) {
+            foreach (['L1', 'L2', 'L3'] as $k => $niveau) {
+                if (in_array("{$filiere->code}-{$niveau}-{$annee}", $nonDeposes)) {
+                    continue;
+                }
+
+                $pvs->push((object) [
+                    'id'              => $id,
+                    'filiere'         => $filiere,
+                    'annee'           => $annee,
+                    'niveau'          => $niveau,
+                    'vues'            => 10 + ($id * 17) % 110,
+                    'telechargements' => 3 + ($id * 7) % 45,
+                    'created_at'      => now()->subDays((2 - $i) * 330 + $k * 5 + 3),
+                ]);
+                $id++;
+            }
+        }
+    }
 
     // Règle d'accès : un chef et un enseignant ne voient que leur filière
+    // (si l'enseignant doit tout voir, garde seulement ['chef_departement'])
     if (in_array(auth()->user()->role, ['chef_departement', 'enseignant'])) {
         $pvs = $pvs->where('filiere.id', auth()->user()->filiere_id);
     }
 
-    return $pvs;
+    return $pvs->values();
 };
 
 Route::redirect('/', '/login');
@@ -45,22 +61,24 @@ Route::middleware('auth')->get('/dashboard', function () use ($fauxPvs, $fauxFil
 
     $pvs = $fauxPvs();
 
-    // Années attendues pour le suivi des dépôts
-    $annees = collect(['2024-2025', '2023-2024', '2022-2023']);
+    // Années et niveaux attendus pour le suivi des dépôts
+    $annees  = collect(['2024-2025', '2023-2024', '2022-2023']);
+    $niveaux = collect(['L1', 'L2', 'L3']);
 
     $filieres = $fauxFilieres()
         ->when($user->role === 'chef_departement',
             fn ($c) => $c->where('id', $user->filiere_id))
         ->values();
 
-    // Nombre de cases « manquant » dans le suivi
-    $manquants = $filieres->sum(fn ($f) => $annees->count()
-        - $pvs->where('filiere.id', $f->id)->pluck('annee')->unique()->intersect($annees)->count());
+    // Un PV est attendu pour chaque filière, chaque niveau et chaque année
+    $attendus  = $filieres->count() * $niveaux->count() * $annees->count();
+    $manquants = $attendus - $pvs->whereIn('annee', $annees)->count();
 
     return view('dashboard', [
         'pvs'       => $pvs,
         'filieres'  => $filieres,
         'annees'    => $annees,
+        'niveaux'   => $niveaux,
         'manquants' => $manquants,
         // Chiffres réservés à l'admin
         'nbComptes' => $user->role === 'admin' ? \App\Models\User::count() : null,
@@ -98,7 +116,19 @@ Route::middleware('auth')->get('/pvs/parcourir', function (Request $request) use
         'niveaux'  => $tous->pluck('niveau')->unique()->sort()->values(),
     ]);
 })->name('pvs.parcourir');
+Route::middleware('auth')->get('/pvs/create', function () use ($fauxFilieres) {
+    $user = auth()->user();
+    abort_unless(in_array($user->role, ['admin', 'chef_departement']), 403, 'Seuls l\'admin et le chef de département peuvent ajouter un PV.');
 
+    return view('pvs.create', [
+        // Le chef n'a que sa filière
+        'filieres' => $fauxFilieres()
+            ->when($user->role === 'chef_departement', fn ($c) => $c->where('id', $user->filiere_id))
+            ->values(),
+        'annees'  => ['2024-2025', '2023-2024', '2022-2023'],
+        'niveaux' => ['L1', 'L2', 'L3'],
+    ]);
+})->name('pvs.create');
 Route::middleware('auth')->get('/pvs/{id}', function ($id) use ($fauxPvs) {
     $pv = $fauxPvs()->firstWhere('id', (int) $id);
     abort_if(! $pv, 403, 'Vous n\'avez pas accès à ce procès-verbal.');

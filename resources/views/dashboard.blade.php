@@ -15,7 +15,7 @@
         $maxTel  = max(1, $plusTelecharges->max('telechargements') ?? 0);
 
         // Données des graphiques
-        $attendus = $filieres->count() * $annees->count();
+        $attendus = $filieres->count() * $niveaux->count() * $annees->count();
         $deposes  = $attendus - $manquants;
 
         if ($estAdmin) {
@@ -254,6 +254,7 @@
     </div>
 
     {{-- Suivi des dépôts --}}
+        {{-- Suivi des dépôts --}}
     <div class="card mb-3">
         <div class="card-header bg-white px-4 py-3">
             <h3 class="h5 mb-0">Suivi des dépôts</h3>
@@ -264,6 +265,7 @@
                 <thead>
                     <tr>
                         <th class="ps-4">Filière</th>
+                        <th>Niveau</th>
                         @foreach ($annees as $a)
                             <th class="text-center">{{ $a }}</th>
                         @endforeach
@@ -271,29 +273,32 @@
                 </thead>
                 <tbody>
                     @forelse ($filieres as $f)
-                        <tr>
-                            <td class="ps-4">{{ $f->nom }}</td>
-                            @foreach ($annees as $a)
-                                @php
-                                    $pv = $pvs->first(fn ($p) => $p->filiere->id === $f->id && $p->annee === $a);
-                                @endphp
-                                <td class="text-center">
-                                    @if ($pv)
-                                        <a href="{{ route('pvs.show', $pv->id) }}"
-                                           class="badge bg-success-subtle text-success text-decoration-none">
-                                            <i class="ti ti-check"></i> Déposé
-                                        </a>
-                                    @else
-                                        <span class="badge bg-danger-subtle text-danger">
-                                            <i class="ti ti-x"></i> Manquant
-                                        </span>
-                                    @endif
-                                </td>
-                            @endforeach
-                        </tr>
+                        @foreach ($niveaux as $n)
+                            <tr>
+                                <td class="ps-4 fw-semibold">{{ $loop->first ? $f->nom : '' }}</td>
+                                <td>{{ $n }}</td>
+                                @foreach ($annees as $a)
+                                    @php
+                                        $pv = $pvs->first(fn ($p) => $p->filiere->id === $f->id && $p->niveau === $n && $p->annee === $a);
+                                    @endphp
+                                    <td class="text-center">
+                                        @if ($pv)
+                                            <a href="{{ route('pvs.show', $pv->id) }}"
+                                               class="badge bg-success-subtle text-success text-decoration-none">
+                                                <i class="ti ti-check"></i> Déposé
+                                            </a>
+                                        @else
+                                            <span class="badge bg-danger-subtle text-danger">
+                                                <i class="ti ti-x"></i> Manquant
+                                            </span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
                     @empty
                         <tr>
-                            <td colspan="{{ $annees->count() + 1 }}" class="text-center text-secondary py-4">
+                            <td colspan="{{ $annees->count() + 2 }}" class="text-center text-secondary py-4">
                                 Aucune filière à afficher.
                             </td>
                         </tr>

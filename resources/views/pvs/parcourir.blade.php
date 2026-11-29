@@ -9,7 +9,7 @@
     <div class="card mb-3">
         <div class="card-body">
             <form method="GET" action="{{ route('pvs.parcourir') }}" class="row g-3 align-items-end">
-                @if (auth()->user()->role !== 'chef_departement')
+               
                     <div class="col-md-3">
                         <label class="form-label">Filière</label>
                         <select name="filiere" class="form-select">
@@ -19,7 +19,7 @@
                             @endforeach
                         </select>
                     </div>
-                @endif
+                
 
                 <div class="col-md-3">
                     <label class="form-label">Année</label>
@@ -58,7 +58,7 @@
         <div class="card-header d-flex justify-content-between align-items-center bg-white px-4 py-3">
             <h3 class="h5 mb-0">{{ $pvs->count() }} procès-verbal(aux)</h3>
 
-            @if (auth()->user()->role === 'admin' && Route::has('pvs.create'))
+            @if (in_array(auth()->user()->role, ['admin', 'chef_departement']) && Route::has('pvs.create'))
                 <a href="{{ route('pvs.create') }}" class="btn btn-sm btn-primary">
                     <i class="ti ti-plus"></i> Ajouter un PV
                 </a>
