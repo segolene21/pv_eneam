@@ -44,7 +44,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Administration : comptes utilisateurs
-// (les filières et les années académiques existent déjà : elles ne sont pas gérées ici)
+
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
