@@ -7,7 +7,10 @@
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://tailwindcss.com"></script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-library { font-family: 'Playfair Display', Georgia, serif; }
