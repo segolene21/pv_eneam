@@ -12,50 +12,61 @@ $fauxFilieres = function () {
         (object) ['id' => 2, 'nom' => 'Planification', 'code' => 'PLAN'],
     ]);
 };
-
 $fauxPvs = function () use ($fauxFilieres) {
     $f = $fauxFilieres();
     $ig = $f[0];
     $plan = $f[1];
 
+    // Un PV par filière et par année, avec le nombre de consultations et de téléchargements
     $pvs = collect([
-        (object) ['id' => 1, 'filiere' => $ig,   'niveau' => 'L1', 'semestre' => 'S1', 'session' => 'normale',    'created_at' => now()->subDays(20)],
-        (object) ['id' => 2, 'filiere' => $ig,   'niveau' => 'L1', 'semestre' => 'S2', 'session' => 'rattrapage', 'created_at' => now()->subDays(15)],
-        (object) ['id' => 3, 'filiere' => $ig,   'niveau' => 'L2', 'semestre' => 'S3', 'session' => 'normale',    'created_at' => now()->subDays(10)],
-        (object) ['id' => 4, 'filiere' => $ig,   'niveau' => 'L3', 'semestre' => 'S6', 'session' => 'normale',    'created_at' => now()->subDays(1)],
-        (object) ['id' => 5, 'filiere' => $plan, 'niveau' => 'L1', 'semestre' => 'S1', 'session' => 'normale',    'created_at' => now()->subDays(18)],
-        (object) ['id' => 6, 'filiere' => $plan, 'niveau' => 'L2', 'semestre' => 'S3', 'session' => 'rattrapage', 'created_at' => now()->subDays(8)],
-        (object) ['id' => 7, 'filiere' => $plan, 'niveau' => 'L2', 'semestre' => 'S4', 'session' => 'normale',    'created_at' => now()->subDays(3)],
-        (object) ['id' => 8, 'filiere' => $plan, 'niveau' => 'L3', 'semestre' => 'S5', 'session' => 'normale',    'created_at' => now()->subDays(2)],
+        (object) ['id' => 1, 'filiere' => $ig,   'annee' => '2023-2024', 'niveau' => 'L3', 'vues' => 45,  'telechargements' => 12, 'created_at' => now()->subDays(300)],
+        (object) ['id' => 2, 'filiere' => $ig,   'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 120, 'telechargements' => 38, 'created_at' => now()->subDays(10)],
+        (object) ['id' => 3, 'filiere' => $plan, 'annee' => '2022-2023', 'niveau' => 'L3', 'vues' => 18,  'telechargements' => 5,  'created_at' => now()->subDays(600)],
+        (object) ['id' => 4, 'filiere' => $plan, 'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 87,  'telechargements' => 41, 'created_at' => now()->subDays(5)],
     ]);
 
-    // Règle d'accès : un chef ne voit que sa filière
-    if (auth()->user()->role === 'chef_departement') {
+    // Règle d'accès : un chef et un enseignant ne voient que leur filière
+    if (in_array(auth()->user()->role, ['chef_departement', 'enseignant'])) {
         $pvs = $pvs->where('filiere.id', auth()->user()->filiere_id);
     }
 
     return $pvs;
 };
-// ===== FIN TEMPORAIRE =====
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/login');
+// Tableau de bord : admin et chef de département seulement
+Route::middleware('auth')->get('/dashboard', function () use ($fauxPvs, $fauxFilieres) {
+    $user = auth()->user();
 
-Route::get('/dashboard', function () use ($fauxPvs, $fauxFilieres) {
+    // L'enseignant lit les PV : il n'a pas de tableau de bord
+    if ($user->role === 'enseignant') {
+        return redirect()->route('pvs.parcourir');
+    }
+
     $pvs = $fauxPvs();
 
-    $nbFilieres = $fauxFilieres()
-        ->when(auth()->user()->role === 'chef_departement',
-            fn ($c) => $c->where('id', auth()->user()->filiere_id))
-        ->count();
+    // Années attendues pour le suivi des dépôts
+    $annees = collect(['2024-2025', '2023-2024', '2022-2023']);
+
+    $filieres = $fauxFilieres()
+        ->when($user->role === 'chef_departement',
+            fn ($c) => $c->where('id', $user->filiere_id))
+        ->values();
+
+    // Nombre de cases « manquant » dans le suivi
+    $manquants = $filieres->sum(fn ($f) => $annees->count()
+        - $pvs->where('filiere.id', $f->id)->pluck('annee')->unique()->intersect($annees)->count());
 
     return view('dashboard', [
-        'pvs'        => $pvs,
-        'derniers'   => $pvs->sortByDesc('created_at')->take(5),
-        'nbFilieres' => $nbFilieres,
+        'pvs'       => $pvs,
+        'filieres'  => $filieres,
+        'annees'    => $annees,
+        'manquants' => $manquants,
+        // Chiffres réservés à l'admin
+        'nbComptes' => $user->role === 'admin' ? \App\Models\User::count() : null,
+        'nbMdp'     => $user->role === 'admin' ? \App\Models\User::where('must_change_password', true)->count() : null,
     ]);
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -72,31 +83,20 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 require __DIR__.'/auth.php';
 
 // ===== TEMPORAIRE (personne 3) : routes de consultation, à remplacer par PvController =====
-Route::middleware('auth')->get('/pvs', function (Request $request) use ($fauxPvs, $fauxFilieres) {
-    $pvs = $fauxPvs()
-        ->when($request->input('filiere'),  fn ($c, $v) => $c->where('filiere.id', (int) $v))
-        ->when($request->input('niveau'),   fn ($c, $v) => $c->where('niveau', $v))
-        ->when($request->input('semestre'), fn ($c, $v) => $c->where('semestre', $v))
-        ->when($request->input('session'),  fn ($c, $v) => $c->where('session', $v));
+Route::middleware('auth')->get('/pvs/parcourir', function (Request $request) use ($fauxPvs, $fauxFilieres) {
+    $tous = $fauxPvs();
 
-    return view('pvs.index', [
-        'pvs'      => $pvs->sortByDesc('created_at'),
+    $pvs = $tous
+        ->when($request->input('filiere'), fn ($c, $v) => $c->where('filiere.id', (int) $v))
+        ->when($request->input('annee'),   fn ($c, $v) => $c->where('annee', $v))
+        ->when($request->input('niveau'),  fn ($c, $v) => $c->where('niveau', $v));
+
+    return view('pvs.parcourir', [
+        'pvs'      => $pvs->sortByDesc('annee')->values(),
         'filieres' => $fauxFilieres(),
+        'annees'   => $tous->pluck('annee')->unique()->sortDesc()->values(),
+        'niveaux'  => $tous->pluck('niveau')->unique()->sort()->values(),
     ]);
-})->name('pvs.index');
-
-Route::middleware('auth')->get('/pvs/parcourir', function () use ($fauxPvs, $fauxFilieres) {
-    $pvs = $fauxPvs();
-
-    $filieres = $fauxFilieres()
-        ->when(auth()->user()->role === 'chef_departement',
-            fn ($c) => $c->where('id', auth()->user()->filiere_id))
-        ->map(function ($f) use ($pvs) {
-            $f->nb_pvs = $pvs->where('filiere.id', $f->id)->count();
-            return $f;
-        });
-
-    return view('pvs.parcourir', ['filieres' => $filieres]);
 })->name('pvs.parcourir');
 
 Route::middleware('auth')->get('/pvs/{id}', function ($id) use ($fauxPvs) {
