@@ -17,7 +17,6 @@ $fauxPvs = function () use ($fauxFilieres) {
     $ig = $f[0];
     $plan = $f[1];
 
-    // Un PV par filière et par année, avec le nombre de consultations et de téléchargements
     $pvs = collect([
         (object) ['id' => 1, 'filiere' => $ig,   'annee' => '2023-2024', 'niveau' => 'L3', 'vues' => 45,  'telechargements' => 12, 'created_at' => now()->subDays(300)],
         (object) ['id' => 2, 'filiere' => $ig,   'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 120, 'telechargements' => 38, 'created_at' => now()->subDays(10)],
@@ -25,7 +24,6 @@ $fauxPvs = function () use ($fauxFilieres) {
         (object) ['id' => 4, 'filiere' => $plan, 'annee' => '2024-2025', 'niveau' => 'L3', 'vues' => 87,  'telechargements' => 41, 'created_at' => now()->subDays(5)],
     ]);
 
-    // Règle d'accès : un chef et un enseignant ne voient que leur filière
     if (in_array(auth()->user()->role, ['chef_departement', 'enseignant'])) {
         $pvs = $pvs->where('filiere.id', auth()->user()->filiere_id);
     }
@@ -33,19 +31,20 @@ $fauxPvs = function () use ($fauxFilieres) {
     return $pvs;
 };
 
-Route::redirect('/', '/login');
+// Page d'accueil ENEAM e-Archives
+Route::get('/', function () {
+    return view('welcome');
+})->name('home');
+
 // Tableau de bord : admin et chef de département seulement
 Route::middleware('auth')->get('/dashboard', function () use ($fauxPvs, $fauxFilieres) {
     $user = auth()->user();
 
-    // L'enseignant lit les PV : il n'a pas de tableau de bord
     if ($user->role === 'enseignant') {
         return redirect()->route('pvs.parcourir');
     }
 
     $pvs = $fauxPvs();
-
-    // Années attendues pour le suivi des dépôts
     $annees = collect(['2024-2025', '2023-2024', '2022-2023']);
 
     $filieres = $fauxFilieres()
@@ -53,7 +52,6 @@ Route::middleware('auth')->get('/dashboard', function () use ($fauxPvs, $fauxFil
             fn ($c) => $c->where('id', $user->filiere_id))
         ->values();
 
-    // Nombre de cases « manquant » dans le suivi
     $manquants = $filieres->sum(fn ($f) => $annees->count()
         - $pvs->where('filiere.id', $f->id)->pluck('annee')->unique()->intersect($annees)->count());
 
@@ -62,7 +60,6 @@ Route::middleware('auth')->get('/dashboard', function () use ($fauxPvs, $fauxFil
         'filieres'  => $filieres,
         'annees'    => $annees,
         'manquants' => $manquants,
-        // Chiffres réservés à l'admin
         'nbComptes' => $user->role === 'admin' ? \App\Models\User::count() : null,
         'nbMdp'     => $user->role === 'admin' ? \App\Models\User::where('must_change_password', true)->count() : null,
     ]);
